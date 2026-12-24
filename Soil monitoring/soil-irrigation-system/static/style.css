@@ -1,0 +1,94 @@
+/* SoilSense — Smart Irrigation Monitoring Dashboard */
+:root {
+    --primary: #1F4E3D;
+    --secondary: #2C5C47;
+    --accent: #A7D46F;
+    --light-bg: #E8F5E9;
+    --dark: #14271D;
+    --warning: #C6473B;
+    --info: #3B82C4;
+    --transition: all 0.2s ease;
+}
+
+/* Reset & Base */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--light-bg); color: #333; }
+a { text-decoration: none; color: inherit; }
+ul { list-style: none; }
+
+/* Navbar */
+navbar { background: var(--primary); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.brand { font-weight: 600; font-size: 1.2rem; }
+.navbar-actions .btn-small { padding: 0.5rem 1rem; font-size: 0.8rem; }
+
+/* Container */
+.container { max-width: 1400px; margin: 2rem auto; padding: 0 1rem; }
+
+/* KPI Row */
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.kpi-card {
+    background: white;
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    position: relative;
+}
+.kpi-ico { font-size: 2rem; margin-bottom: 0.5rem; display: block; }
+.kpi-meta { text-align: left; }
+.kpi-label { color: #666; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.25rem; display: block; }
+.kpi-value { font-size: 2rem; font-weight: 600; color: var(--primary); }
+.kpi-sub { color: #888; font-size: 0.75rem; margin-top: 0.25rem; }
+
+/* Pump Control */
+.pump-control { background: white; border-radius: 10px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+.pump-control h3 { margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; }
+.pill {
+    padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.5px; min-width: 120px;
+}
+.pump-pill { background: #3B82C4; color: white; }
+.pump-buttons { display: flex; gap: 1rem; margin-top: 1rem; }
+.pump-start, .pump-stop {
+    padding: 0.75rem 1.5rem; font-weight: 500; border: none; border-radius: 6px; cursor: pointer; transition: opacity 0.2s;
+}
+.pump-start { background: var(--primary); color: white; }
+.pump-stop { background: var(--warning); color: white; }
+.pump-start:disabled, .pump-stop:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Charts Row */
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+.chart-card { background: white; border-radius: 10px; padding: 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+.chart-card h4 { margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; }
+
+/* History Section */
+.history-section { background: white; border-radius: 10px; padding: 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+.history-section h3 { margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; }
+.history-item { padding: 0.5rem 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+.history-item .h-time { color: #666; font-size: 0.8rem; }
+.history-item .h-details { display: flex; gap: 1rem; flex-wrap: wrap; }
+.history-item .h-trigger {
+    padding: 0.2rem 0.5rem; border-radius: 10px; font-size: 0.7rem; font-weight: 500; text-transform: uppercase;
+}
+.history-item .h-trigger.auto { background: rgba(31, 78, 61, 0.2); color: var(--primary); }
+.history-item .h-trigger.manual { background: rgba(198, 71, 59, 0.2); color: var(--warning); }
+.history-item .h-status { color: #666; font-size: 0.8rem; }
+.history-item .h-duration { color: #888; font-size: 0.75rem; }
+
+/* Toast container */
+#toast-root { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; }
+
+/* Buttons */
+.btn { padding: 0.75rem 1.5rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; transition: opacity 0.2s; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-secondary { background: var(--secondary); color: white; }
+.btn-success { background: #38A169; color: white; }
+.btn-info { background: var(--info); color: white; }
+.btn-warning { background: var(--warning); color: white; }
+.btn:hover { opacity: 0.9; }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .charts-row { grid-template-columns: 1fr; }
+    .kpi-row { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+}

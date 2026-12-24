@@ -1,0 +1,14 @@
+{
+  "name": "soilsense",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SoilSense — IoT-based smart soil irrigation monitoring & farm management (vanilla JS SPA + zero-dependency Node.js REST API + SQLite)",
+  "scripts": {
+    "start": "node server/server.js",
+    "start:open": "node server/server.js --open",
+    "reset": "node server/server.js --reset"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

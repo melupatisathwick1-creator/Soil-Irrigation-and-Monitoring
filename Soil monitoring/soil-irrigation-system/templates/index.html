@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoilSense - Smart Irrigation Monitoring</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <span>SoilSense</span>
+            <small>Smart Irrigation Monitoring</small>
+        </div>
+        <div class="navbar-actions">
+            <a href="/api/login" class="btn btn-small" style="background: #1F4E3D;">Login</a>
+            <a href="/api/register" class="btn btn-small" style="background: #2C5C47;">Register</a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <!-- KPI Row -->
+        <div class="kpi-row">
+            <div class="kpi-card" id="kpi-moisture">
+                <div class="kpi-ico">🌱</div>
+                <div class="kpi-meta">
+                    <span class="kpi-label">Soil Moisture</span>
+                    <span class="kpi-value" id="moisture-val">--%</span>
+                    <span class="kpi-sub">Zone 1</span>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-temperature">
+                <div class="kpi-ico">🌡️</div>
+                <div class="kpi-meta">
+                    <span class="kpi-label">Temperature</span>
+                    <span class="kpi-value" id="temp-val">--°C</span>
+                    <span class="kpi-sub">Zone 1</span>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-humidity">
+                <div class="kpi-ico">💧</div>
+                <div class="kpi-meta">
+                    <span class="kpi-label">Humidity</span>
+                    <span class="kpi-value" id="humidity-val">--%</span>
+                    <span class="kpi-sub">Zone 1</span>
+                </div>
+            </div>
+            <div class="kpi-card" id="kpi-pressure">
+                <div class="kpi-ico">⚡</div>
+                <div class="kpi-meta">
+                    <span class="kpi-label">Pressure</span>
+                    <span class="kpi-value" id="pressure-val">-- hPa</span>
+                    <span class="kpi-sub">Zone 1</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Pump Control -->
+        <div class="pump-control">
+            <h3><span>💧</span> Pump Control - Zone 1</h3>
+            <div class="pill pump-pill" id="pill-status">Stopped</div>
+            <div class="pump-buttons">
+                <button class="btn pump-start" id="btn-start" disabled>Start Pump</button>
+                <button class="btn pump-stop" id="btn-stop" disabled style="background: #C6473B;">Stop Pump</button>
+            </div>
+            <small class="muted">Auto: Moisture ≤35% → Start, ≥55% → Stop</small>
+        </div>
+        
+        <!-- Charts Row -->
+        <div class="charts-row">
+            <!-- Moisture Trend Chart -->
+            <div class="chart-card">
+                <h4><span>🌱</span> Soil Moisture Trend</h4>
+                <canvas id="moisture-chart"></canvas>
+            </div>
+            <!-- Temperature Chart -->
+            <div class="chart-card">
+                <h4><span>🌡️</span> Temperature Trend</h4>
+                <canvas id="temp-chart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Irrigation History -->
+        <div class="history-section">
+            <h3><span>📊</span> Irrigation History (Last 24h)</h3>
+            <div id="history-list">
+                <!-- Loaded via AJAX -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Initialize Chart.js charts
+        const moistureCtx = document.getElementById('moisture-chart').getContext('2d');
+        const moistureChart = new Chart(moistureCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Soil Moisture (%)',
+                    data: [],
+                    borderColor: '#1F4E3D',
+                    backgroundColor: 'rgba(31, 78, 61, 0.2)',
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { 
+                        min: 0, max: 100,
+                        title: { display: true, text: 'Moisture %' }
+                    },
+                    x: { title: { display: true, text: 'Last 24 Hours' } }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+        
+        const tempCtx = document.getElementById('temp-chart').getContext('2d');
+        const tempChart = new Chart(tempCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    data: [],
+                    borderColor: '#2C5C47',
+                    backgroundColor: 'rgba(44, 92, 71, 0.2)',
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { min: 15, max: 40, title: { display: true, text: 'Temperature °C' } },
+                    x: { title: { display: true, text: 'Last 24 Hours' } }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+        
+        // --- Functions ---
+        
+        // Update KPI values from API
+        async function updateKPIs() {
+            try {
+                const res = await fetch('/api/sensor');
+                const data = await res.json();
+                if (data.success && data.data) {
+                    const d = data.data;
+                    document.getElementById('moisture-val').textContent = `${Math.round(d.soil_moisture)}%`;
+                    document.getElementById('temp-val').textContent = `${(d.temperature || 0).toFixed(1)}°C`;
+                    document.getElementById('humidity-val').textContent = `${(d.humidity || 0).toFixed(0)}%`;
+                    document.getElementById('pressure-val').textContent = `${(d.pressure || 1013).toFixed(1)} hPa`;
+                    
+                    // Update pump pill color based on moisture
+                    const pill = document.getElementById('pill-status');
+                    if (d.soil_moisture <= 35) {
+                        pill.textContent = 'Auto: Running (dry)';
+                        pill.style.background = '#C6473B';
+                    } else if (d.soil_moisture >= 55) {
+                        pill.textContent = 'Auto: Idle (wet)';
+                        pill.style.background = '#3B82C4';
+                    } else {
+                        pill.textContent = 'Auto: Monitoring';
+                        pill.style.background = '#1F4E3D';
+                    }
+                }
+            } catch (e) {
+                console.error('KPI update failed', e);
+            }
+        }
+        
+        // Update charts from history API
+        async function updateCharts() {
+            try {
+                const res = await fetch('/api/sensors/history?hours=24');
+                const data = await res.json();
+                if (data.success && data.labels.length > 0) {
+                    moistureChart.data.labels = data.labels;
+                    moistureChart.data.datasets[0].data = data.soil_moisture;
+                    moistureChart.update();
+                    
+                    tempChart.data.labels = data.labels;
+                    tempChart.data.datasets[0].data = data.temperature;
+                    tempChart.update();
+                }
+            } catch (e) {
+                console.error('Chart update failed', e);
+            }
+        }
+        
+        // Load irrigation history
+        async function loadHistory() {
+            try {
+                const res = await fetch('/api/irrigation/history?hours=24');
+                const data = await res.json();
+                const list = document.getElementById('history-list');
+                list.innerHTML = '';
+                
+                if (data.events.length === 0) {
+                    list.innerHTML = '<p class="muted">No irrigation events in last 24h</p>';
+                    return;
+                }
+                
+                data.events.forEach(event => {
+                    const btnClass = event.triggered_by === 'manual' ? 'btn-info' : 'btn-success';
+                    const statusText = event.status === 'completed' ? 'Completed' : 'Running';
+                    const div = document.createElement('div');
+                    div.className = 'history-item';
+                    div.innerHTML = `
+                        <div class="h-time">${new Date(event.start_time).toLocaleString()}</div>
+                        <div class="h-details">
+                            <span>Zone ${event.zone_id}</span>
+                            <span class="h-trigger">${event.triggered_by}</span>
+                            <span class="h-status">${statusText}</span>
+                        </div>
+                        <div class="h-duration">${event.duration_minutes} min</div>
+                    `;
+                    list.appendChild(div);
+                });
+            } catch (e) {
+                console.error('History load failed', e);
+            }
+        }
+        
+        // Pump control handlers
+        document.getElementById('btn-start').addEventListener('click', async () => {
+            const res = await fetch('/api/pump/control', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: 'start', zone_id: 1})
+            });
+            const result = await res.json();
+            if (result.pump_on) {
+                document.getElementById('btn-start').disabled = true;
+                document.getElementById('btn-stop').disabled = false;
+                addToast('Pump started (manual)', 'success');
+            }
+        });
+        
+        document.getElementById('btn-stop').addEventListener('click', async () => {
+            const res = await fetch('/api/pump/control', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: 'stop', zone_id: 1})
+            });
+            const result = await res.json();
+            if (!result.pump_on) {
+                document.getElementById('btn-start').disabled = false;
+                document.getElementById('btn-stop').disabled = true;
+                addToast('Pump stopped (manual)', 'info');
+            }
+        });
+        
+        // Toast helper
+        function addToast(message, type = 'success') {
+            const root = document.getElementById('toast-root');
+            if (!root) {
+                const rootEl = document.createElement('div');
+                rootEl.id = 'toast-root';
+                rootEl.style.cssText = 'position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999;';
+                document.body.appendChild(rootEl);
+                root = rootEl;
+            }
+            const el = document.createElement('div');
+            el.className = `toast toast-${type}`;
+            el.innerHTML = `<span>${message}</span>`;
+            root.appendChild(el);
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3500);
+            setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 3800);
+        }
+        
+        // Auto-refresh KPIs every 5 seconds
+        setInterval(updateKPIs, 5000);
+        // Initial load
+        updateKPIs();
+        updateCharts();
+        loadHistory();
+    </script>
+</body>
+</html>
+
+<style>
+/* Green Agriculture Theme */
+:root {
+    --primary: #1F4E3D;
+    --secondary: #2C5C47;
+    --accent: #A7D46F;
+    --light: #E8F5E9;
+    --dark: #14271D;
+    --warning: #C6473B;
+    --info: #3B82C4;
+}
+
+/* Navbar */
+navbar { background: var(--primary); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.brand { font-weight: 600; font-size: 1.2rem; }
+.navbar-actions .btn-small { padding: 0.5rem 1rem; font-size: 0.8rem; }
+
+/* Container */
+.container { max-width: 1400px; margin: 2rem auto; padding: 0 1rem; }
+
+/* KPI Row */
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.kpi-card {
+    background: white;
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    position: relative;
+}
+.kpi-ico { font-size: 2rem; margin-bottom: 0.5rem; display: block; }
+.kpi-meta { text-align: left; }
+.kpi-label { color: #666; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.25rem; display: block; }
+.kpi-value { font-size: 2rem; font-weight: 600; color: var(--primary); }
+.kpi-sub { color: #888; font-size: 0.75rem; margin-top: 0.25rem; }
+
+/* Pump Control */
+.pump-control { background: white; border-radius: 10px; padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+.pump-control h3 { margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; }
+.pill {
+    padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.5px; min-width: 120px;
+}
+.pump-pill { background: var(--info); color: white; }
+.pump-buttons { display: flex; gap: 1rem; margin-top: 1rem; }
+.pump-start, .pump-stop {
+    padding: 0.75rem 1.5rem; font-weight: 500; border: none; border-radius: 6px; cursor: pointer; transition: opacity 0.2s;
+}
+.pump-start { background: var(--primary); color: white; }
+.pump-stop { background: var(--warning); color: white; }
+.pump-start:disabled, .pump-stop:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Charts Row */
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+.chart-card { background: white; border-radius: 10px; padding: 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+.chart-card h4 { margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; }
+
+/* History Section */
+.history-section { background: white; border-radius: 10px; padding: 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+.history-section h3 { margin: 0 0 1rem 0; display: flex; align-items: center; gap: 0.5rem; }
+.history-item { padding: 0.5rem 0; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+.history-item .h-time { color: #666; font-size: 0.8rem; }
+.history-item .h-details { display: flex; gap: 1rem; flex-wrap: wrap; }
+.history-item .h-trigger {
+    padding: 0.2rem 0.5rem; border-radius: 10px; font-size: 0.7rem; font-weight: 500; text-transform: uppercase;
+}
+.history-item .h-trigger.auto { background: rgba(31, 78, 61, 0.2); color: var(--primary); }
+.history-item .h-trigger.manual { background: rgba(198, 71, 59, 0.2); color: var(--warning); }
+.history-item .h-status { color: #666; font-size: 0.8rem; }
+.history-item .h-duration { color: #888; font-size: 0.75rem; }
+
+/* Toast container */
+#toast-root { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; }
+
+/* Buttons */
+.btn { padding: 0.75rem 1.5rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; transition: opacity 0.2s; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-secondary { background: var(--secondary); color: white; }
+.btn-success { background: #38A169; color: white; }
+.btn-info { background: var(--info); color: white; }
+.btn-warning { background: var(--warning); color: white; }
+.btn:hover { opacity: 0.9; }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .charts-row { grid-template-columns: 1fr; }
+    .kpi-row { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+}
+</style>
